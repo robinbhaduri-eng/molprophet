@@ -3,6 +3,7 @@
 import os
 import joblib
 import numpy as np
+import shap
 
 from src.featurize import FINGERPRINT_BITS, DESCRIPTOR_NAMES
 
@@ -14,19 +15,50 @@ MODEL_INFO = {
         "name": "Aqueous Solubility",
         "unit": "log(mol/L)",
         "task": "regression",
+        "group": "admet",
         "description": "Predicted aqueous solubility — critical for oral drug absorption.",
     },
     "bbbp": {
         "name": "Blood-Brain Barrier Permeability",
         "unit": "",
         "task": "classification",
+        "group": "admet",
         "description": "Whether the molecule can cross the blood-brain barrier — essential for CNS drugs.",
     },
     "lipophilicity": {
         "name": "Lipophilicity",
         "unit": "logD (pH 7.4)",
         "task": "regression",
+        "group": "admet",
         "description": "Lipophilicity affects absorption, distribution, metabolism, and toxicity.",
+    },
+    "tox21_nr_ahr": {
+        "name": "NR-AhR (Carcinogenicity)",
+        "unit": "",
+        "task": "classification",
+        "group": "toxicity",
+        "description": "Aryl hydrocarbon receptor activation — linked to carcinogenicity risk.",
+    },
+    "tox21_sr_mmp": {
+        "name": "SR-MMP (Mitochondrial Toxicity)",
+        "unit": "",
+        "task": "classification",
+        "group": "toxicity",
+        "description": "Mitochondrial membrane potential disruption — indicates cell death risk.",
+    },
+    "tox21_nr_ar": {
+        "name": "NR-AR (Endocrine Disruption)",
+        "unit": "",
+        "task": "classification",
+        "group": "toxicity",
+        "description": "Androgen receptor binding — flags endocrine disruption potential.",
+    },
+    "tox21_sr_are": {
+        "name": "SR-ARE (Oxidative Stress)",
+        "unit": "",
+        "task": "classification",
+        "group": "toxicity",
+        "description": "Antioxidant response element activation — indicates oxidative stress.",
     },
 }
 
@@ -71,10 +103,18 @@ def predict(models: dict, features: np.ndarray) -> dict:
         if task == "classification":
             prob = model.predict_proba(features_2d)[0]
             pred = model.predict(features_2d)[0]
+
+            # Context-appropriate labels
+            group = model_data.get("group", "")
+            if group == "toxicity":
+                label = "Active (toxic)" if pred == 1 else "Inactive (safe)"
+            else:
+                label = "Permeable" if pred == 1 else "Non-permeable"
+
             results[name] = {
                 "prediction": int(pred),
                 "probability": float(prob[1]),
-                "label": "Permeable" if pred == 1 else "Non-permeable",
+                "label": label,
                 **{k: v for k, v in model_data.items() if k != "model"},
             }
         else:
@@ -122,5 +162,39 @@ def get_feature_importance(models: dict) -> dict:
             "features": list(sorted_names),
             "importances": list(sorted_values),
         }
+
+    return results
+
+
+def compute_shap_values(models: dict, features: np.ndarray) -> dict:
+    """Compute SHAP values for a single molecule across all models.
+
+    Unlike global feature importance, SHAP values explain *this specific*
+    molecule's prediction — which features pushed the prediction up or down.
+
+    Args:
+        models: dict from load_models().
+        features: 1D numpy array from featurize().
+
+    Returns:
+        dict mapping model name to 1D numpy array of SHAP values.
+    """
+    results = {}
+    features_2d = features.reshape(1, -1)
+
+    for name, model_data in models.items():
+        model = model_data["model"]
+        if not hasattr(model, "estimators_"):
+            continue
+        try:
+            explainer = shap.TreeExplainer(model)
+            sv = explainer.shap_values(features_2d)
+            # sv shape: (1, n_features) for regression, or (1, n_features) for binary classification
+            if isinstance(sv, list):
+                # For classification, take the positive class SHAP values
+                sv = sv[1]
+            results[name] = sv[0]
+        except Exception:
+            continue
 
     return results

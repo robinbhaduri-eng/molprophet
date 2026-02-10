@@ -1,9 +1,15 @@
 """Download MoleculeNet datasets, train models, and save to models/ directory.
 
-Trains Gradient Boosting models on three drug-relevant endpoints:
+Trains Gradient Boosting models on drug-relevant endpoints:
+  ADMET:
   - ESOL: Aqueous solubility (regression)
   - BBBP: Blood-brain barrier permeability (classification)
   - Lipophilicity: logD at pH 7.4 (regression)
+  Toxicity (Tox21):
+  - NR-AhR: Carcinogenicity risk (classification)
+  - SR-MMP: Mitochondrial toxicity (classification)
+  - NR-AR: Endocrine disruption (classification)
+  - SR-ARE: Oxidative stress (classification)
 
 Features: 2048-bit Morgan fingerprints (ECFP4) + 13 physicochemical descriptors.
 Evaluation: 5-fold cross-validation.
@@ -48,6 +54,15 @@ DATASETS = {
         "target_col": "exp",
         "task": "regression",
     },
+}
+
+# --- Tox21 configuration ---
+TOX21_URL = "https://deepchemdata.s3-us-west-1.amazonaws.com/datasets/tox21.csv.gz"
+TOX21_ASSAYS = {
+    "tox21_nr_ahr": "NR-AhR",
+    "tox21_sr_mmp": "SR-MMP",
+    "tox21_nr_ar": "NR-AR",
+    "tox21_sr_are": "SR-ARE",
 }
 
 MODELS_DIR = os.path.join(os.path.dirname(__file__), "models")
@@ -121,9 +136,41 @@ def train_and_evaluate(X, y, task):
     return model, metrics
 
 
+def train_tox21():
+    """Download Tox21 dataset and train models for selected assay endpoints."""
+    print(f"\n{'=' * 50}")
+    print("Downloading Tox21 dataset...")
+    print(f"{'=' * 50}")
+
+    from io import BytesIO
+    resp = requests.get(TOX21_URL, verify=False, timeout=60)
+    resp.raise_for_status()
+    df = pd.read_csv(BytesIO(resp.content), compression="gzip")
+    print(f"  -> {len(df)} molecules loaded, {len(df.columns)} columns")
+
+    for model_name, assay_col in TOX21_ASSAYS.items():
+        print(f"\n{'=' * 50}")
+        print(f"Training: {model_name} ({assay_col})")
+        print(f"{'=' * 50}")
+
+        # Drop rows with missing labels for this assay
+        df_assay = df.dropna(subset=[assay_col])
+        print(f"  -> {len(df_assay)} molecules with labels")
+
+        X, y = featurize_dataset(df_assay, "smiles", assay_col)
+        y = y.astype(int)
+
+        model, metrics = train_and_evaluate(X, y, "classification")
+
+        joblib.dump(model, os.path.join(MODELS_DIR, f"{model_name}_model.joblib"))
+        joblib.dump(metrics, os.path.join(MODELS_DIR, f"{model_name}_metrics.joblib"))
+        print(f"  -> Saved to models/{model_name}_model.joblib")
+
+
 def main():
     os.makedirs(MODELS_DIR, exist_ok=True)
 
+    # Train ADMET models
     for name, info in DATASETS.items():
         print(f"\n{'=' * 50}")
         print(f"Training: {name}")
@@ -133,10 +180,12 @@ def main():
         X, y = featurize_dataset(df, info["smiles_col"], info["target_col"])
         model, metrics = train_and_evaluate(X, y, info["task"])
 
-        # Save model and metrics
         joblib.dump(model, os.path.join(MODELS_DIR, f"{name}_model.joblib"))
         joblib.dump(metrics, os.path.join(MODELS_DIR, f"{name}_metrics.joblib"))
         print(f"  -> Saved to models/{name}_model.joblib")
+
+    # Train Tox21 toxicity models
+    train_tox21()
 
     print(f"\n{'=' * 50}")
     print("All models trained and saved!")
