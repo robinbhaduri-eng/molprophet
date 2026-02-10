@@ -4,6 +4,8 @@ import os
 import joblib
 import numpy as np
 
+from src.featurize import FINGERPRINT_BITS, DESCRIPTOR_NAMES
+
 MODELS_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "models")
 
 # Metadata for each prediction target
@@ -81,5 +83,44 @@ def predict(models: dict, features: np.ndarray) -> dict:
                 "prediction": float(pred),
                 **{k: v for k, v in model_data.items() if k != "model"},
             }
+
+    return results
+
+
+def get_feature_importance(models: dict) -> dict:
+    """Extract feature importances from trained models.
+
+    Groups fingerprint bits into a single aggregate importance score
+    and shows each physicochemical descriptor individually. This reveals
+    whether the model relies more on molecular substructure (fingerprint)
+    or global properties (descriptors).
+
+    Returns:
+        dict mapping model name to {'features': list of names, 'importances': list of floats}.
+    """
+    results = {}
+
+    for name, model_data in models.items():
+        model = model_data["model"]
+        if not hasattr(model, "feature_importances_"):
+            continue
+
+        importances = model.feature_importances_
+
+        # Split: first FINGERPRINT_BITS are fingerprint, rest are descriptors
+        fp_importance = importances[:FINGERPRINT_BITS].sum()
+        desc_importances = importances[FINGERPRINT_BITS:]
+
+        feature_names = ["Substructure (Fingerprint)"] + list(DESCRIPTOR_NAMES)
+        feature_values = [fp_importance] + list(desc_importances)
+
+        # Sort by importance (descending)
+        pairs = sorted(zip(feature_names, feature_values), key=lambda x: x[1], reverse=True)
+        sorted_names, sorted_values = zip(*pairs)
+
+        results[name] = {
+            "features": list(sorted_names),
+            "importances": list(sorted_values),
+        }
 
     return results

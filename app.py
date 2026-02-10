@@ -32,8 +32,9 @@ st.markdown(
 )
 
 from src.featurize import featurize, mol_to_image
-from src.predict import load_models, predict
+from src.predict import load_models, predict, get_feature_importance
 from src.explain import explain_with_openai, explain_with_anthropic
+import pandas as pd
 
 # --- Example molecules (well-known drugs) ---
 EXAMPLES = {
@@ -59,10 +60,12 @@ def get_models():
 # Sidebar
 # ============================================================
 with st.sidebar:
-    st.markdown("### Example Molecules")
+    st.markdown("### Load an Example")
+    st.caption("Select a drug to auto-fill the SMILES input")
     selected_example = st.selectbox(
-        "Try a known drug:",
+        "Pick a molecule:",
         list(EXAMPLES.keys()),
+        label_visibility="collapsed",
     )
 
     st.markdown("---")
@@ -221,6 +224,27 @@ with col_pred:
                     st.markdown(f"**{dname}:** {int(val) if isinstance(val, float) else val}")
 
 # ============================================================
+# Feature Importance
+# ============================================================
+st.markdown("---")
+st.markdown("#### What Drives Each Prediction?")
+st.caption(
+    "Feature importance from Gradient Boosting models — shows whether the model relies "
+    "more on molecular substructure (fingerprint) or physicochemical properties (descriptors)"
+)
+
+importances = get_feature_importance(models)
+
+fi_tabs = st.tabs([models[m]["name"] for m in importances])
+for tab, (model_name, fi_data) in zip(fi_tabs, importances.items()):
+    with tab:
+        fi_df = pd.DataFrame({
+            "Feature": fi_data["features"],
+            "Importance": fi_data["importances"],
+        })
+        st.bar_chart(fi_df, x="Feature", y="Importance", horizontal=True, height=420)
+
+# ============================================================
 # LLM Analysis
 # ============================================================
 if llm_provider != "None (skip)" and api_key:
@@ -254,5 +278,5 @@ st.markdown("---")
 st.caption(
     "MolProphet | Models trained on MoleculeNet benchmarks (ESOL, BBBP, Lipophilicity) | "
     "Featurization: Morgan fingerprints (ECFP4) + physicochemical descriptors | "
-    "[Source Code](https://github.com/robinbhaduri/molprophet)"
+    "[Source Code](https://github.com/robinbhaduri-eng/molprophet)"
 )
