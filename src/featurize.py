@@ -62,7 +62,9 @@ DESCRIPTOR_FNS = [
 
 def smiles_to_mol(smiles: str):
     """Parse SMILES string to RDKit molecule object."""
-    return Chem.MolFromSmiles(smiles)
+    if not isinstance(smiles, str) or not smiles.strip():
+        return None
+    return Chem.MolFromSmiles(smiles.strip())
 
 
 def compute_fingerprint(mol, radius=FINGERPRINT_RADIUS, n_bits=FINGERPRINT_BITS):

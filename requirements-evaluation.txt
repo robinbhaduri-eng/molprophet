@@ -1,0 +1,11 @@
+# Benchmark and tests on Python 3.12.14
+rdkit==2026.9.3
+scikit-learn==1.8.0
+catboost==1.2.10
+numpy==2.3.5
+scipy==1.17.0
+pandas==2.2.3
+requests==2.34.2
+joblib==1.5.3
+shap==0.54.1
+pytest==9.2.0

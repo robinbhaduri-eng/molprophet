@@ -19,7 +19,6 @@ Usage:
 """
 
 import os
-import ssl
 import sys
 import pandas as pd
 import numpy as np
@@ -30,9 +29,6 @@ from sklearn.ensemble import GradientBoostingClassifier, GradientBoostingRegress
 from sklearn.model_selection import cross_val_score
 
 from src.featurize import featurize
-
-# Work around SSL certificate issues on macOS
-ssl._create_default_https_context = ssl._create_unverified_context
 
 # --- Dataset configuration ---
 DATASETS = {
@@ -99,20 +95,16 @@ def featurize_dataset(df, smiles_col, target_col):
     return X, y
 
 
+def build_model(task):
+    model_class = GradientBoostingClassifier if task == "classification" else GradientBoostingRegressor
+    return model_class(n_estimators=200, max_depth=5, learning_rate=0.1, random_state=42)
+
+
 def train_and_evaluate(X, y, task):
     """Train Gradient Boosting model with 5-fold cross-validation."""
-    if task == "classification":
-        model = GradientBoostingClassifier(
-            n_estimators=200, max_depth=5, learning_rate=0.1, random_state=42
-        )
-        scores = cross_val_score(model, X, y, cv=5, scoring="roc_auc")
-        metric_name = "ROC-AUC"
-    else:
-        model = GradientBoostingRegressor(
-            n_estimators=200, max_depth=5, learning_rate=0.1, random_state=42
-        )
-        scores = cross_val_score(model, X, y, cv=5, scoring="r2")
-        metric_name = "R²"
+    model = build_model(task)
+    scoring, metric_name = ("roc_auc", "ROC-AUC") if task == "classification" else ("r2", "R²")
+    scores = cross_val_score(model, X, y, cv=5, scoring=scoring)
 
     print(f"  -> CV {metric_name}: {scores.mean():.3f} +/- {scores.std():.3f}")
 

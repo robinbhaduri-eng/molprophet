@@ -1,0 +1,133 @@
+{
+  "seed": 42,
+  "python": "3.12.14",
+  "versions": {
+    "rdkit": "2026.9.3",
+    "scikit-learn": "1.8.0",
+    "catboost": "1.2.10",
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "pandas": "2.2.3"
+  },
+  "sha256": {
+    "BBBP.csv": "d07a38487aeac5cee5508413e468043ef3097451d2a112701c2d60be9ec6b662",
+    "Lipophilicity.csv": "aed41590cb30609d51d8e08ad3ff06495a76e80e211358801f596b10da69bacd",
+    "delaney-processed.csv": "8c06a76f0c6487d29ab0f903e6a7a7139f189ab3c1178f159c8be8964602f189",
+    "tox21.csv.gz": "45d09792492ce049039dd24aa27b07fc79ce20c573187d4d90bcd178c0c0d360"
+  },
+  "audit": {
+    "esol": {
+      "raw_rows": 1128,
+      "invalid_structure_rows": 0,
+      "missing_or_nonfinite_label_rows": 0,
+      "valid_unique_structures": 1117,
+      "duplicate_groups": 11,
+      "extra_duplicate_rows": 11,
+      "conflicting_groups": 6,
+      "usable_unique_labeled": 1111
+    },
+    "bbbp": {
+      "raw_rows": 2050,
+      "invalid_structure_rows": 11,
+      "missing_or_nonfinite_label_rows": 0,
+      "valid_unique_structures": 1975,
+      "duplicate_groups": 60,
+      "extra_duplicate_rows": 64,
+      "conflicting_groups": 10,
+      "usable_unique_labeled": 1965
+    },
+    "lipophilicity": {
+      "raw_rows": 4200,
+      "invalid_structure_rows": 0,
+      "missing_or_nonfinite_label_rows": 0,
+      "valid_unique_structures": 4200,
+      "duplicate_groups": 0,
+      "extra_duplicate_rows": 0,
+      "conflicting_groups": 0,
+      "usable_unique_labeled": 4200
+    },
+    "tox21_nr_ahr": {
+      "raw_rows": 7831,
+      "invalid_structure_rows": 8,
+      "missing_or_nonfinite_label_rows": 1282,
+      "valid_unique_structures": 7823,
+      "duplicate_groups": 0,
+      "extra_duplicate_rows": 0,
+      "conflicting_groups": 0,
+      "usable_unique_labeled": 6542
+    },
+    "tox21_sr_mmp": {
+      "raw_rows": 7831,
+      "invalid_structure_rows": 8,
+      "missing_or_nonfinite_label_rows": 2021,
+      "valid_unique_structures": 7823,
+      "duplicate_groups": 0,
+      "extra_duplicate_rows": 0,
+      "conflicting_groups": 0,
+      "usable_unique_labeled": 5804
+    },
+    "tox21_nr_ar": {
+      "raw_rows": 7831,
+      "invalid_structure_rows": 8,
+      "missing_or_nonfinite_label_rows": 566,
+      "valid_unique_structures": 7823,
+      "duplicate_groups": 0,
+      "extra_duplicate_rows": 0,
+      "conflicting_groups": 0,
+      "usable_unique_labeled": 7258
+    },
+    "tox21_sr_are": {
+      "raw_rows": 7831,
+      "invalid_structure_rows": 8,
+      "missing_or_nonfinite_label_rows": 1999,
+      "valid_unique_structures": 7823,
+      "duplicate_groups": 0,
+      "extra_duplicate_rows": 0,
+      "conflicting_groups": 0,
+      "usable_unique_labeled": 5825
+    }
+  },
+  "panels": {
+    "random_test": {
+      "molecules": 222,
+      "scaffolds": 57,
+      "molecules_with_train_scaffold": 188
+    },
+    "scaffold_test": {
+      "molecules": 222,
+      "scaffolds": 108,
+      "molecules_with_train_scaffold": 0
+    },
+    "train": {
+      "molecules": 667,
+      "scaffolds": 124,
+      "molecules_with_train_scaffold": 667
+    }
+  },
+  "scores": {
+    "existing": {
+      "random_test": {
+        "r2": 0.9088369207260846,
+        "mae": 0.4434658879523259,
+        "rmse": 0.5824602390316234
+      },
+      "scaffold_test": {
+        "r2": 0.8027933938661903,
+        "mae": 0.7495200803848464,
+        "rmse": 0.9731329144450194
+      }
+    },
+    "catboost": {
+      "random_test": {
+        "r2": 0.9089563847652966,
+        "mae": 0.44921009552100977,
+        "rmse": 0.5820784733842896
+      },
+      "scaffold_test": {
+        "r2": 0.8145228673376372,
+        "mae": 0.7156536008662275,
+        "rmse": 0.9437492493147758
+      }
+    }
+  }
+}
