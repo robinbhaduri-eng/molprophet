@@ -27,7 +27,7 @@ In drug development, a molecule's physicochemical properties determine whether i
 ## Quickstart
 
 ```bash
-git clone https://github.com/robinbhaduri/molprophet.git
+git clone https://github.com/robinbhaduri-eng/molprophet.git
 cd molprophet
 pip install -r requirements.txt
 
@@ -38,7 +38,11 @@ python train_models.py
 streamlit run app.py
 ```
 
-## Model Performance
+## Performance on unfamiliar scaffolds
+
+For ESOL aqueous solubility, the existing gradient booster’s mean absolute error rose from **0.443 to 0.750 log₁₀(mol/L)** on a holdout of unseen scaffolds. Both test panels contained 222 unique molecules and used the same model trained on 667 others. See the [benchmark report](evaluation/README.md) for the split, duplicate audit, per-molecule predictions and reproduction command.
+
+## Legacy model performance
 
 | Property | Dataset | Task | Metric | Score | N |
 |---|---|---|---|---|---|
@@ -52,7 +56,7 @@ streamlit run app.py
 
 - **Featurization:** 2048-bit Morgan fingerprints (radius 2 = ECFP4) concatenated with 13 physicochemical descriptors (MW, LogP, TPSA, HBD, HBA, rotatable bonds, ring counts, sp3 fraction, heteroatom count)
 - **Models:** Gradient Boosting (scikit-learn) — 200 estimators, max depth 5, learning rate 0.1
-- **Evaluation:** 5-fold cross-validation with random splits
+- **Evaluation:** 5-fold cross-validation in source row order (stratified for classification)
 - **LLM layer:** System prompt + structured prediction data sent to GPT-4o-mini or Claude for medicinal chemistry interpretation
 
 ## Stack
